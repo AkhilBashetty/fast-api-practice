@@ -1,6 +1,6 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
-from database import get_connection
+from fastapi import FastAPI,HTTPException,Depends
+from pydantic import BaseModel,Field
+from database import get_connection,get_db
 
 
 app=FastAPI()
@@ -8,13 +8,13 @@ app=FastAPI()
 class Student(BaseModel):
     id:int
     name:str
-    age:int
+    age:int =Field(ge=18,le=50)
     course:str
 
 #Post end point
 @app.post('/student')
-def add_students(student:Student):
-    conn=get_connection()
+def add_students(student:Student,conn=Depends(get_db)):
+    #conn=get_connection()
     cursor=conn.cursor()
     query= """
         Insert into student(id,name,age,course)
@@ -24,14 +24,14 @@ def add_students(student:Student):
     cursor.execute(query,values)
     conn.commit()
     cursor.close()
-    conn.cursor()
+    conn.close()
     return {'message':'Student add Succefully...'}
 
 
 #Get endpoint
 @app.get('/student')
-def get_students():
-    conn=get_connection()
+def get_students(conn=Depends(get_db)):
+    #conn=get_connection()
     cursor=conn.cursor()
     query="select * from student"
     cursor.execute(query)
@@ -42,8 +42,8 @@ def get_students():
 
 #put endpoint
 @app.put('/student/{std_id}')
-def update(std_id:int,student:Student):
-    conn=get_connection()
+def update(std_id:int,student:Student,conn=Depends(get_db)):
+    #conn=get_connection()
     cursor=conn.cursor()
     query="""  
         update student
@@ -64,8 +64,8 @@ def update(std_id:int,student:Student):
 
 #delete end point
 @app.delete('/student{std_id}')
-def delete_std(std_id:int):
-    conn=get_connection()
+def delete_std(std_id:int,conn=Depends(get_db)):
+    #conn=get_connection()
     cursor=conn.cursor()
     query=""" 
         delete from student
